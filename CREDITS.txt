@@ -1,0 +1,10 @@
+Wordcatcher: credits
+
+Words
+  The word lists come from 12dicts by Alan Beale: the lists 2of5core, 3esl,
+  2of12 and 3of6game, version 6.0.2. Alan Beale released these lists into the
+  public domain and asks that their use be acknowledged. Thank you, Alan.
+  12dicts: http://wordlist.aspell.net/12dicts/
+
+Birds, pictures and code
+  Drawn and written for Wordcatcher.

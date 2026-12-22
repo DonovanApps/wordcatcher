@@ -1,0 +1,77 @@
+# Words that are never chosen as a hidden word. They stay valid as guesses.
+# Any number of words per line; '#' starts a comment.
+
+# --- Little grammar words: hard to aim at and dull to find ---
+about above across after afterward again against ago ahead albeit all almost alone along already also although always
+am among amongst and another any anybody anyhow anyone anything anyway anywhere apart are around aside away
+became because become been before beforehand behind being below beneath beside besides between beyond both but
+cannot could did does doing done down during each either else elsewhere enough even ever every everybody everyone
+everything everywhere except few for former forth from further furthermore had has have having hence her here hers
+herself him himself his how however indeed inside instead into its itself just least less lest may maybe meanwhile
+might mine more moreover most mostly much must myself namely neither never nevertheless nobody none nonetheless nor
+not nothing now nowhere off often once only onto other others otherwise ought our ours ourselves outside over own per
+perhaps quite rather really same seem several shall she should since some somebody somehow someone something
+sometime sometimes somewhat somewhere such than that the their theirs them themselves then there thereby therefore
+these they this those though through throughout thus till too toward towards under underneath unless unlike until
+unto upon very via was were what whatever when whenever where whereas whereby wherever whether which while whilst
+who whoever whom whose why will with within without would yet you your yours yourself yourselves
+get got let say said tell told thing stuff etc okay yeah yes
+
+# --- Unhappy, violent, medical, crude or touchy words ---
+abandon abuse accident accuse ache addict addiction afraid aggressive agony alarm alcohol anger angry anguish
+anxiety anxious arrest arson assault attack awful bad ban bankrupt battle beg betray bitter blame bleed blind
+blood bloody blow bomb breakdown brutal bullet bully burden burglar burn bury cancer casualty catastrophe
+cheat choke clash collapse combat complain complaint concern conflict confuse confusion conquer contempt corpse corrupt
+corruption coward crash crazy crime criminal crisis criticism cruel crush cry cult curse damage damn danger
+dangerous dead deadly deaf death debt decay defeat defect deficit deny depress depression desperate destroy
+destruction detention devil die diet dirty disability disabled disagree disappoint disaster discipline disease
+disgust dismiss disorder dispute distress disturb divorce doom doubt drown drug drunk dull dumb dump dying enemy evil
+exile explode explosion fail failure fake fat fatal fault fear fever fight filthy fist flaw flee fool 
+fraud freak frighten fright frustrate funeral gang garbage ghost grave greed grief grim gross guilt guilty gun harm
+harsh hate hatred haunt hazard hell homeless horrible horror hostage hostile hunger hungry hurt idiot ill
+illegal illness inferior injure injury insult invade invasion jail jealous junk kill killer knife lack lame
+lazy lie lonely lose loser loss lost lousy mad mess mistake mock murder nasty naughty neglect nervous nightmare 
+nuclear nude obese offend offense opponent oppose pain painful panic penalty pest pistol plague poison poor
+poverty pregnant prison prisoner protest punch punish punishment quarrel racism racist rage raid rape rat regret
+reject resign revenge riot rival rob robber robbery rot rotten rude ruin rumor sad scandal scare scary scream sex
+sexual sexy shame shock shoot shot sick sickness sin slap slave slavery smash sob sorrow sorry spank stab starve
+steal stink stolen strike struggle stupid suffer suicide surrender suspect swear sweat sword tax tear terrible
+terror terrorist theft thief threat threaten tired torture toxic tragedy tragic trap trash trauma trouble tumor
+ugly upset victim violate violence violent virus vomit war warn weapon weep widow witch worry worse worst wound
+wreck wrong
+abortion army bias bible bishop catholic church clergy congress conservative democrat democracy election god
+government jesus legislation liberal military minister missile parliament party pastor policy political politician
+politics pope pray prayer preacher priest religion religious republican senate senator soldier troop vote voter
+breast butt condom crotch lingerie nipple penis vagina bra underwear toilet urine
+
+# --- Set aside after reading the whole list ---
+# Filler and adverbs
+amid anymore badly basically despite frankly fully latter literally mere newly possibly probably rid simply
+someplace soon still suitably truly whichever sadly sadness
+# Unhappy or unkind
+abolish activist affair annoy apologize apology argue argument ashamed awkward beware blast bore bother broken
+careless chaos childish clumsy condemn confess confine confront consent cope crack criticize critical darkness
+deadline dealer deceive decline deprive despair dilemma dishonest dislike disrupt doubtful dreadful eliminate
+embarrass emergency envy error exclude exhaust exploit faint false fighter flood foolish forbid forbidden furious
+harmful hopeless ignore immoral impatient impolite inability incorrect inflation interfere interrupt irritate
+isolated itch leak litter mean misery miss monster mortgage negative nerve nuisance objection obsessed obsession
+offensive overwhelm owe pity prohibit provoke rebel recession refusal refuse reluctant rip risk risky rubbish
+sacrifice sanction screw seize selfish severe shortage skeleton slam spite spoil stain sting strain stress
+stubborn suck survival survive survivor suspend temper tense tension terribly terrify tolerate tomb tremble
+trigger urgent waste weak weaken weakness weed whip withdraw yell cemetery execute execution razor mosquito wasp
+# Bodies, health and weight
+adult ambulance aspirin bacteria bandage clinic colon cough flesh flu guts headache hospital infect infection
+liver lump lung medical medicine naked oral panties pill pregnancy scar slim sore stroke surgery swollen symptom
+therapy thigh waist ward weight
+# Touchy, political, military, legal or about vices
+alcoholic alleged atomic bail ballot bet burglary campaign candidate cathedral ceasefire cigarette civilian
+coalition colonel commander commit communist convict coup defendant doctrine elect electoral ethnic faction
+foreigner gamble gay gender govern governor guerrilla housewife immigrant incident lottery minority ministry
+mosque murderer naval navy offender police policeman poll president racial radical refugee regime smoke smoker
+suspicion terrorism trial verdict veteran welfare witness worship
+# British spellings and words, and long ordinals
+advert coloured colourful cooker dustbin fulfil lorry motorway petrol skilful solicitor
+eightieth fiftieth fortieth ninetieth thirtieth twentieth hundredth millionth
+# Missed on the first reading
+prejudice poisonous pollute pollution useless unable unaware uncertain unclear undermine uneasy unfair unfit unhappy
+unhealthy unkind unknown unlucky unnatural unpopular unsure untidy unwilling demolish dominate disposal problem

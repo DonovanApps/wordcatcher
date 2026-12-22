@@ -1,0 +1,6 @@
+# Words the automatic rules would set aside (as plurals, verb forms, adverbs or
+# British spellings) that are good hidden words all the same.
+amazing beginning building camping caring charming climbing clothing cooking dancing delighted devoted drawing
+earring engaged evening excited exciting feeling fishing flying greeting knitting learning painting pleased
+reading relaxed relaxing sailing satisfied sewing shopping spelling surprised swimming talented walking winning
+writing seed feed shed friendly lively lovely clothes glasses news thanks outdoors indoors four tour

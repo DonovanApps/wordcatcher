@@ -2,32 +2,91 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Word Hunt</title>
-<style>
-  html, body { height: 100%; margin: 0; }
-  body {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 16px;
-    box-sizing: border-box;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: #eaf6ff;
-    color: #17324d;
-    text-align: center;
-  }
-  .bird { font-size: 72px; line-height: 1; }
-  h1 { margin: 0; font-size: 32px; }
-  p { margin: 0; font-size: 18px; }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Wordcatcher</title>
+<meta name="description" content="Find the word hiding between two others. As many hunts as you like, a flock of birds, and a celebration every time.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2f7fcf">
+<meta name="color-scheme" content="light">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wordcatcher">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="app.js"></script>
 </head>
-<body>
-  <div class="bird" aria-hidden="true">🐦</div>
-  <h1>Word Hunt</h1>
-  <p>The birds are gathering.</p>
+<body data-screen="start">
+<div class="app" id="app">
+  <div class="backdrop" aria-hidden="true"><div class="sun"></div><div class="twinkles"></div></div>
+  <canvas class="sky" id="sky" aria-hidden="true"></canvas>
+  <div class="frame">
+    <header class="bar top" id="bar-top">
+      <div class="branch" aria-hidden="true"></div>
+      <button class="icon-btn" id="help-btn" type="button" aria-label="How to play">?</button>
+    </header>
+
+    <main class="stage">
+      <section class="screen start" id="start" aria-labelledby="title">
+        <h1 class="title" id="title">Wordcatcher</h1>
+        <p class="subtitle" id="subtitle"></p>
+        <div class="scene" id="scene">
+          <div class="cloud-words" id="cloud-words" aria-hidden="true"></div>
+          <div class="mascot" id="mascot"></div>
+          <div class="wreath" id="wreath" aria-hidden="true"></div>
+        </div>
+        <button class="big-btn" id="start-btn" type="button">Start the hunt</button>
+        <p class="stats" id="stats"></p>
+      </section>
+
+      <section class="screen hunt" id="hunt" aria-label="The hunt">
+        <div class="say">
+          <p class="count" id="count"></p>
+          <p class="msg" id="say" aria-live="polite"></p>
+        </div>
+        <div class="column">
+          <ol class="rows above" id="rows-above"></ol>
+          <form class="nest" id="guess-form" autocomplete="off" novalidate>
+            <label class="sr" for="guess" id="guess-label">Your guess</label>
+            <input id="guess" name="guess" type="text" inputmode="text" autocomplete="off" autocorrect="off"
+              autocapitalize="none" spellcheck="false" enterkeyhint="go" maxlength="24" placeholder="type a word">
+            <button class="go" id="go-btn" type="submit">Go</button>
+          </form>
+          <ol class="rows below" id="rows-below"></ol>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bar bottom" id="bar-bottom">
+      <div class="branch" aria-hidden="true"></div>
+    </footer>
+  </div>
+
+  <div class="overlay end" id="end" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="end-title">
+      <p class="end-title" id="end-title"></p>
+      <p class="end-word" id="end-word"></p>
+      <p class="end-line" id="end-line"></p>
+      <p class="badge" id="end-badge" hidden></p>
+      <div class="wish">
+        <p class="wish-lead" id="wish-lead"></p>
+        <p class="wish-text" id="wish-text"></p>
+      </div>
+      <p class="stats" id="end-stats"></p>
+      <button class="big-btn" id="again-btn" type="button">Another hunt</button>
+    </div>
+  </div>
+
+  <div class="overlay help" id="help" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <h2 class="help-title" id="help-title">How to play</h2>
+      <div class="help-body" id="help-body"></div>
+      <p class="credits" id="credits"></p>
+      <button class="big-btn" id="help-close" type="button">Close</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>

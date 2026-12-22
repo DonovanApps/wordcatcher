@@ -1,0 +1,13 @@
+{
+  "name": "wordcatcher",
+  "private": true,
+  "type": "module",
+  "description": "Wordcatcher: find the word hiding between two others. A bird-themed word game that runs from a home-screen icon.",
+  "scripts": {
+    "words": "node tools/build-words.mjs",
+    "icons": "node tools/make-icons.mjs",
+    "stamp": "node tools/stamp-sw.mjs",
+    "check": "node tools/check-rules.mjs",
+    "shots": "node tools/shots.mjs"
+  }
+}

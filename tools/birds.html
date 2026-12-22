@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Wordcatcher bird gallery</title>
+<style>
+  body { margin: 0; padding: 12px; font-family: system-ui, sans-serif; background: #dff1fc; color: #17324d; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+  .card { background: #ffffffb0; border-radius: 10px; padding: 6px; }
+  .name { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+  .row { display: flex; align-items: flex-end; gap: 2px; }
+  .row svg { display: block; }
+  .branch { height: 3px; background: #7a5230; margin-top: -5px; border-radius: 2px; }
+  .mascot { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+  .mascot svg { width: 180px; height: 180px; background: #bfe3fa; border-radius: 12px; }
+</style>
+</head>
+<body>
+<h1>Wordcatcher flock</h1>
+<div class="mascot" id="mascot"></div>
+<div class="grid" id="grid"></div>
+<script type="module">
+  import { SPECIES, birdSVG, mascotSVG, iconSVG } from '../birds.js';
+  const q = new URLSearchParams(location.search);
+  const hat = q.has('hat');
+  const px = Number(q.get('px')) || 80;
+  const only = q.get('only');
+  document.getElementById('mascot').innerHTML = mascotSVG({ hat, id: 'gm' }) + iconSVG({ px: 180 });
+  if (px > 80) for (const svg of document.querySelectorAll('.mascot svg')) { svg.style.width = svg.style.height = px * 2 + 'px'; }
+  const grid = document.getElementById('grid');
+  if (px > 80) grid.style.gridTemplateColumns = `repeat(auto-fill, minmax(${px * 3 + 30}px, 1fr))`;
+  for (const sp of SPECIES) {
+    if (only && !only.split(',').includes(sp.id)) continue;
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML =
+      `<div class="name">${sp.name}</div><div class="row">` +
+      birdSVG(sp, 'perch', { px, id: sp.id + '-p', hat }) +
+      birdSVG(sp, 'up', { px: px * 0.95, id: sp.id + '-u', hat }) +
+      birdSVG(sp, 'down', { px: px * 0.95, id: sp.id + '-d', hat }) +
+      `</div><div class="branch" style="width:${px}px"></div>`;
+    grid.appendChild(card);
+  }
+</script>
+</body>
+</html>
