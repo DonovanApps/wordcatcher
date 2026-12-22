@@ -63,11 +63,65 @@ const SCENES = {
     await p.shot(join(outDir, 'closeup.png'));
     return p;
   },
+  // The goldfinch up close, without and with its Christmas hat.
+  async goldfinch(b, base) {
+    const p = await b.newPage({ width: 1000, height: 720, scale: 1, mobile: false });
+    await p.goto(base + 'tools/birds.html?px=170&only=american-goldfinch');
+    await sleep(600);
+    await p.shot(join(outDir, 'goldfinch.png'));
+    await p.goto(base + 'tools/birds.html?px=170&only=american-goldfinch&hat');
+    await sleep(600);
+    await p.shot(join(outDir, 'goldfinch-hat.png'));
+    return p;
+  },
+  // The home-screen icon: large, at an iPhone's size, and in Android's round crop.
+  async icon(b, base) {
+    const p = await b.newPage({ width: 760, height: 544, scale: 1, mobile: false });
+    // Any page of the local copy will do, so the pictures load from it.
+    await p.goto(base + 'tools/birds.html');
+    await p.eval(`(async () => {
+      document.body.innerHTML =
+        '<div style="display:flex;gap:16px;align-items:flex-start">' +
+        '<img src="../icons/icon-512.png" width="512" height="512">' +
+        '<div style="display:grid;gap:16px"><img src="../icons/apple-touch-icon.png" width="180" height="180">' +
+        '<img src="../icons/icon-192.png" width="192" height="192" style="border-radius:50%"></div></div>';
+      await Promise.all([...document.images].map((i) => i.decode()));
+    })()`);
+    await sleep(200);
+    await p.shot(join(outDir, 'icon.png'));
+    return p;
+  },
   async start(b, base) {
     const p = await b.newPage(IPHONE);
     await open(p, base + 'index.html');
     await sleep(12500);
     await p.shot(join(outDir, 'start-advent.png'));
+    return p;
+  },
+  // The flycatcher turning his head to a lit word: ahead and up, behind him,
+  // and nearly overhead.
+  async 'start-look'(b, base) {
+    const p = await b.newPage(IPHONE);
+    await open(p, base + 'index.html');
+    await sleep(800);
+    await p.eval(`window.__wc.fillFlock()`);
+    for (const [i, name] of [[1, 'ahead'], [7, 'behind'], [2, 'overhead']]) {
+      await p.eval(`window.__wc.look(${i})`);
+      await sleep(900);
+      await p.shot(join(outDir, `start-look-${name}.png`));
+    }
+    return p;
+  },
+  // At the start of a hunt: a bird's name sits beside the "Clue?" tag, not behind it.
+  async 'name-by-tag'(b, base) {
+    const p = await b.newPage(IPHONE);
+    await open(p, base + 'index.html?season=advent');
+    await sleep(800);
+    await p.eval(`document.getElementById('start-btn').click()`);
+    await sleep(300);
+    await p.eval(`window.__wc.nameByTag()`);
+    await sleep(700);
+    await p.shot(join(outDir, 'name-by-tag.png'));
     return p;
   },
   async hunt(b, base) {
@@ -98,11 +152,12 @@ const SCENES = {
     await p.shot(join(outDir, 'caught-2.png'));
     return p;
   },
+  // A wide opening gap, so ten looks always fit before the catch is found.
   async revealed(b, base) {
     const p = await b.newPage(IPHONE);
     await open(p, base + 'index.html?season=everyday');
     await sleep(800);
-    await p.eval(`document.getElementById('start-btn').click()`);
+    await p.eval(`window.__wc.stage({ answer: 'market', top: 'apple', bottom: 'yellow' })`);
     await sleep(400);
     await p.eval(PLAY_LOOKS(10));
     await sleep(2600);
@@ -168,6 +223,98 @@ const SCENES = {
     await p.eval(`document.getElementById('help-btn').click()`);
     await sleep(500);
     await p.shot(join(outDir, 'help.png'));
+    return p;
+  },
+  // The goldfinch on its perch, saying hello at the start of a hunt.
+  async 'clue-perch'(b, base) {
+    const p = await b.newPage(IPHONE);
+    await open(p, base + 'index.html?season=advent');
+    await sleep(800);
+    await p.eval(`document.getElementById('start-btn').click()`);
+    await sleep(1600);
+    await p.shot(join(outDir, 'clue-perch-advent.png'));
+    return p;
+  },
+  // Out with its clue, then home again with the clue in the message line.
+  async clue(b, base) {
+    const p = await b.newPage(IPHONE);
+    await open(p, base + 'index.html?season=everyday');
+    await sleep(800);
+    await p.eval(`document.getElementById('start-btn').click()`);
+    await sleep(400);
+    await p.eval(PLAY_LOOKS(3));
+    await p.eval(`window.__wc.fillFlock()`);
+    await sleep(600);
+    await p.eval(`window.__wc.clue()`);
+    await sleep(1600);
+    await p.shot(join(outDir, 'clue-out-everyday.png'));
+    await p.eval(`window.__wc.clueHome()`);
+    await sleep(1200);
+    await p.shot(join(outDir, 'clue-home-everyday.png'));
+    return p;
+  },
+  // Brad's own example: joy between joust and juice, at Christmas.
+  async 'clue-joy'(b, base) {
+    const p = await b.newPage(IPHONE);
+    await open(p, base + 'index.html?season=christmas');
+    await sleep(800);
+    await p.eval(`window.__wc.stage({ answer: 'joy', top: 'joust', bottom: 'juice', seasonal: true, pool: 'seasonal' })`);
+    await p.eval(`window.__wc.fillFlock()`);
+    await sleep(800);
+    await p.eval(`window.__wc.clue()`);
+    await sleep(1600);
+    await p.shot(join(outDir, 'clue-joy-christmas.png'));
+    return p;
+  },
+  // A small phone with the keyboard up: the usual clue, then the longest clue of all.
+  async 'clue-keyboard'(b, base) {
+    const p = await b.newPage(SMALL_KEYBOARD);
+    await open(p, base + 'index.html?season=advent');
+    await sleep(800);
+    await p.eval(`document.getElementById('start-btn').click()`);
+    await sleep(400);
+    await p.eval(PLAY_LOOKS(6));
+    await p.eval(`window.__wc.fillFlock()`);
+    await sleep(600);
+    await p.eval(`window.__wc.clue()`);
+    await sleep(1600);
+    await p.shot(join(outDir, 'clue-small-keyboard.png'));
+    await p.eval(`window.__wc.longestClue()`);
+    await sleep(800);
+    await p.shot(join(outDir, 'clue-longest-small-keyboard.png'));
+    return p;
+  },
+  async 'clue-android'(b, base) {
+    const p = await b.newPage(ANDROID);
+    await open(p, base + 'index.html?season=advent');
+    await sleep(800);
+    await p.eval(`document.getElementById('start-btn').click()`);
+    await sleep(400);
+    await p.eval(PLAY_LOOKS(4));
+    await p.eval(`window.__wc.fillFlock()`);
+    await sleep(600);
+    await p.eval(`window.__wc.clue()`);
+    await sleep(1600);
+    await p.shot(join(outDir, 'clue-android.png'));
+    return p;
+  },
+  // "Let the flock find it": the ending it leads to.
+  async 'flock-found'(b, base) {
+    const p = await b.newPage(IPHONE);
+    await open(p, base + 'index.html?season=everyday');
+    await sleep(800);
+    await p.eval(`document.getElementById('start-btn').click()`);
+    await sleep(400);
+    await p.eval(PLAY_LOOKS(2));
+    await p.eval(`window.__wc.fillFlock()`);
+    await sleep(600);
+    await p.eval(`window.__wc.clue()`);
+    await sleep(1600);
+    await p.eval(`window.__wc.flockFind()`);
+    await sleep(1500);
+    await p.shot(join(outDir, 'flock-found-1.png'));
+    await sleep(2500);
+    await p.shot(join(outDir, 'flock-found-2.png'));
     return p;
   },
 };

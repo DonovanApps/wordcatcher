@@ -4,7 +4,8 @@
 // A hunt: two start words sit on the branches and a hidden word (the catch)
 // sits between them in alphabetical order. Each look at a word says whether the
 // catch comes after it or before it, and how many words of the field guide away
-// it is. Ten looks per hunt, and as many hunts as you like.
+// it is. Ten looks per hunt, and as many hunts as you like. A clue for the catch
+// is free at any time, and the flock can find the catch for the player.
 
 export const LOOKS_PER_HUNT = 10;
 export const SPAN_MIN = 300; // field-guide words between the two start words, at least
@@ -149,6 +150,8 @@ export function boardRows(lex, hunt) {
 
 // Try a look. Returns { kind, hunt, ... }. Only 'look', 'caught' and 'revealed'
 // use up one of the ten looks; every other kind leaves the hunt unchanged.
+// A hunt ends as 'caught', or as 'revealed' after the tenth look or when the
+// flock finds the catch (flockFinds).
 //   empty     nothing typed
 //   letters   something other than letters
 //   repeat    already looked at
@@ -179,6 +182,42 @@ export function tryGuess(lex, hunt, raw) {
   const looks = [...hunt.looks, look];
   const status = looks.length >= LOOKS_PER_HUNT ? 'revealed' : 'hunting';
   return { kind: status === 'revealed' ? 'revealed' : 'look', look, hunt: { ...hunt, looks, status } };
+}
+
+// The flock finds the catch: the hunt ends with the catch shown, and no look is used.
+export function flockFinds(hunt) {
+  if (hunt.status !== 'hunting') return hunt;
+  return { ...hunt, status: 'revealed' };
+}
+
+// ------------------------------------------------------------------ clues
+
+// Clue lists as written in clues.js: one "word|clue" per line, "..." where the
+// word goes.
+export function clueEntries(text) {
+  const out = [];
+  for (const line of text.split('\n')) {
+    const at = line.indexOf('|');
+    if (at > 0) out.push([line.slice(0, at).trim(), line.slice(at + 1).trim()]);
+  }
+  return out;
+}
+
+export function buildClues(data) {
+  const seasonal = {};
+  for (const [name, text] of Object.entries(data.SEASONAL_CLUES)) seasonal[name] = new Map(clueEntries(text));
+  return { everyday: new Map(clueEntries(data.CLUES)), seasonal };
+}
+
+// The clue for a hunt: the seasonal one when the catch was hidden as a seasonal
+// word, even if the hunt is reopened after its season.
+export function clueFor(clues, hunt, wordSet = null) {
+  if (hunt.seasonal) {
+    for (const set of [clues.seasonal[wordSet], ...Object.values(clues.seasonal)]) {
+      if (set?.has(hunt.answer)) return set.get(hunt.answer);
+    }
+  }
+  return clues.everyday.get(hunt.answer) ?? null;
 }
 
 // ------------------------------------------------------------------ randomness

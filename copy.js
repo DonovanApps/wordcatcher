@@ -3,6 +3,7 @@
 // reads everything here and stops on any unhappy word.
 
 import { daysToChristmas, dayOfChristmas } from './seasons.js';
+import { LOOKS_PER_HUNT } from './game.js';
 
 export const TITLE = 'Wordcatcher';
 
@@ -41,6 +42,7 @@ export const HELP = [
   'Two words sit on the branches. A hidden word, the catch, sits between them in alphabetical order.',
   'Type any word you think comes between them and tap Go. The birds tell you whether the catch comes before it or after it, and how many words away it is.',
   'Each word you look at becomes a new branch, so the gap closes in. You get ten looks per hunt, and as many hunts as you like.',
+  'The goldfinch on the top branch has a clue for every hunt. Tap it any time: the clue is free, and you can hear it as often as you like. If the catch is still hiding, tap “Let the flock find it”.',
   'A new bird joins the flock every few seconds. In Advent and at Christmas, about one hunt in three hides a seasonal word.',
 ];
 export const HELP_COUNTING = '“Words away” counts the everyday words in our field guide of about 19,000 words.';
@@ -72,6 +74,28 @@ export function lookMessage(look, rng = Math.random) {
   return `${lead} The catch is ${look.dist} words ${side} “${look.word}”.`;
 }
 
+// The goldfinch's clue. Clues are written with "..." where the word goes
+// (clues.js); the player sees "…".
+export const CLUE_ASK = 'Ask the goldfinch for a clue';
+export const CLUE_TAG = 'Clue?';
+export const TWEET = 'Tweet!';
+export const FLOCK_FIND = 'Let the flock find it';
+
+const shown = (clue) => clue.replaceAll('...', '…');
+
+export function clueTweet(clue) {
+  return `${shown(clue)} ${TWEET}`;
+}
+
+export function clueLine(clue) {
+  return `Clue: “${shown(clue)}”`;
+}
+
+// For a word with no clue of its own. The rules check keeps this from showing.
+export function spareClue(word) {
+  return `It starts with “${word[0]}” and has ${word.length} letters.`;
+}
+
 export function nudge(result) {
   switch (result.kind) {
     case 'empty':
@@ -101,7 +125,8 @@ export function endLine(hunt) {
     if (n <= 4) return `In just ${n} looks!`;
     return `In ${n} looks.`;
   }
-  return 'Ten great looks, and here it is!';
+  if (hunt.looks.length >= LOOKS_PER_HUNT) return 'Ten great looks, and here it is!';
+  return 'The flock swooped in, and here it is!';
 }
 
 export const SEASON_BADGE = {

@@ -1,7 +1,9 @@
 // The moving sky, drawn on one canvas: birds arriving one at a time and
 // chasing each other to a perch, the celebration flight, confetti and snow.
+// The clue bird has its own perch on the page and never arrives with the
+// flock; it joins the celebration.
 
-import { SPECIES, birdSVG } from './birds.js';
+import { SPECIES, FLOCK, CLUE_BIRD, birdSVG } from './birds.js';
 import { shuffle } from './game.js';
 
 const BASE = 46; // css px: width of a size-1 bird's sitting box
@@ -56,7 +58,9 @@ function unitShapes() {
   return { star, heart, feather, rect, circle, snowflake: flake };
 }
 
-export function createSky(canvas, { getSlots, onArrive = () => {}, happyWords = ['Hooray!'], reducedMotion = false } = {}) {
+// getLabelGuard: returns the box (left, right, top, bottom) of something on
+// the page that bird names must not go behind, or null.
+export function createSky(canvas, { getSlots, onArrive = () => {}, happyWords = ['Hooray!'], getLabelGuard = null, reducedMotion = false } = {}) {
   const ctx = canvas.getContext('2d');
   const shapes = unitShapes();
   let W = 0;
@@ -157,7 +161,7 @@ export function createSky(canvas, { getSlots, onArrive = () => {}, happyWords = 
   }
 
   function arrive() {
-    if (!queue.length) queue = shuffle(SPECIES);
+    if (!queue.length) queue = shuffle(FLOCK);
     const slot = freeSlot();
     if (slot < 0) return false;
     const sp = queue.shift();
@@ -381,14 +385,18 @@ export function createSky(canvas, { getSlots, onArrive = () => {}, happyWords = 
     ctx.drawImage(img, -ax, -ay, w, h);
   }
 
-  function bubbleAt(x, y, text, strong) {
+  function bubbleAt(x, y, text, strong, guard = null) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.font = `${strong ? 700 : 600} ${strong ? 15 : 13}px ui-rounded, "SF Pro Rounded", system-ui, sans-serif`;
     const tw = ctx.measureText(text).width;
     const w = tw + 16;
     const h = strong ? 26 : 22;
-    const bx = clamp(x - w / 2, 4, W - w - 4);
+    let bx = clamp(x - w / 2, 4, W - w - 4);
     const by = clamp(y - h, 4, H - h - 4);
+    // A name that would go behind the guarded box sits just to its right.
+    if (guard && by < guard.bottom && by + h > guard.top && bx < guard.right + 4 && bx + w > guard.left) {
+      bx = clamp(guard.right + 4, 4, W - w - 4);
+    }
     ctx.fillStyle = 'rgba(255,255,255,0.94)';
     ctx.strokeStyle = 'rgba(45,33,27,0.55)';
     ctx.lineWidth = 1.2;
@@ -436,10 +444,12 @@ export function createSky(canvas, { getSlots, onArrive = () => {}, happyWords = 
         ctx.fill(shapes[p.shape] || shapes.rect);
       }
     }
+    let guard; // asked for once a frame, and only while a name shows
     for (const b of birds) {
       if (b.label > clock && !b.extra) {
+        if (guard === undefined) guard = getLabelGuard ? getLabelGuard() : null;
         const top = b.mode === 'perch' ? b.y - BASE * b.sp.size * 1.05 : b.y - BASE * b.sp.size * 0.75;
-        bubbleAt(b.x, top, b.sp.name, false);
+        bubbleAt(b.x, top, b.sp.name, false, guard);
       } else if (b.bubble && b.bubbleUntil > clock) {
         bubbleAt(b.x, b.y - BASE * b.sp.size * 0.7, b.bubble, true);
       }
@@ -545,11 +555,13 @@ export function createSky(canvas, { getSlots, onArrive = () => {}, happyWords = 
     newHunt() {
       party = false;
       for (const b of birds) leave(b);
-      queue = shuffle(SPECIES);
+      queue = shuffle(FLOCK);
       arriving = true;
       nextArrival = clock + 1.6;
     },
-    celebrate() {
+    // goldAt: where the clue bird takes off from (its perch, or the middle of
+    // the screen if it was out with its clue); without it, it flies in.
+    celebrate(goldAt = null) {
       party = true;
       arriving = false;
       partyEnd = clock + PARTY_TIME;
@@ -566,13 +578,20 @@ export function createSky(canvas, { getSlots, onArrive = () => {}, happyWords = 
       const extra = reducedMotion ? 6 : 24;
       for (let i = 0; i < extra; i++) {
         const fromLeft = Math.random() < 0.5;
-        const b = makeBird(pickOne(SPECIES), fromLeft ? -40 : W + 40, rand(0, H * 0.8));
+        const b = makeBird(pickOne(FLOCK), fromLeft ? -40 : W + 40, rand(0, H * 0.8));
         b.vx = fromLeft ? 260 : -260;
         b.mode = 'party';
         b.extra = true;
         b.speed = rand(190, 270);
         birds.push(b);
       }
+      const gold = goldAt ? makeBird(CLUE_BIRD, goldAt.x, goldAt.y) : makeBird(CLUE_BIRD, -40, rand(20, H * 0.25));
+      gold.vx = goldAt ? 140 : 260;
+      gold.vy = goldAt ? -180 : 0;
+      gold.mode = 'party';
+      gold.extra = true;
+      gold.speed = rand(200, 260);
+      birds.push(gold);
       const n = reducedMotion ? 40 : 170;
       burst(0, H, -Math.PI * 0.36, 0.7, n, Math.max(900, H * 1.25));
       burst(W, H, -Math.PI * 0.64, 0.7, n, Math.max(900, H * 1.25));
@@ -582,7 +601,7 @@ export function createSky(canvas, { getSlots, onArrive = () => {}, happyWords = 
     relayout: resize,
     // Every free perch gets a bird at once (for screenshots).
     fillNow() {
-      if (!queue.length) queue = shuffle(SPECIES);
+      if (!queue.length) queue = shuffle(FLOCK);
       let slot = freeSlot();
       while (slot >= 0 && queue.length) {
         const sp = queue.shift();
@@ -604,6 +623,14 @@ export function createSky(canvas, { getSlots, onArrive = () => {}, happyWords = 
           b.label = 0;
         }
       }
+    },
+    // A bird hangs still in the air at (x, y) with its name showing (for
+    // screenshots).
+    labelNow(x, y) {
+      const b = makeBird(pickOne(FLOCK), x, y);
+      b.mode = 'still';
+      b.label = clock + LABEL_TIME;
+      birds.push(b);
     },
     get birdCount() {
       return birds.length;

@@ -1,5 +1,5 @@
-// Checks Wordcatcher's rules, words, seasons and wording, and that the phone's
-// offline copy is complete. Runs in a few seconds, reads only the game's own
+// Checks Wordcatcher's rules, words, clues, seasons and wording, and that the
+// phone's offline copy is complete. Runs in a few seconds, reads only the game's own
 // folder and changes nothing.
 //
 // Usage: node tools/check-rules.mjs
@@ -8,20 +8,25 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as WORDS from '../words.js';
+import * as CLUE_DATA from '../clues.js';
 import {
   LOOKS_PER_HUNT,
   SEASONAL_SHARE,
   boardRows,
   bounds,
+  buildClues,
   buildLexicon,
+  clueEntries,
+  clueFor,
   distanceBetween,
+  flockFinds,
   newHunt,
   seededRandom,
   tryGuess,
 } from '../game.js';
 import { adventCandles, dayOfChristmas, daysToChristmas, seasonFor } from '../seasons.js';
 import * as COPY from '../copy.js';
-import { SPECIES, birdSVG, iconSVG, mascotSVG } from '../birds.js';
+import { CLUE_BIRD, FLOCK, SPECIES, birdSVG, iconSVG, mascotSVG } from '../birds.js';
 import { contentHash, swFiles } from './stamp-sw.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -182,6 +187,114 @@ check(
   `${r.kind}, ${h.looks.length} looks`,
 );
 
+const found = flockFinds(h1);
+check(
+  'the flock can find the catch at any time, and no look is used',
+  found.status === 'revealed' && found.looks.length === h1.looks.length && h1.status === 'hunting' && flockFinds(h0).looks.length === 0,
+);
+check('nothing more happens once the flock has found it', tryGuess(lex, found, 'game').kind === 'over' && flockFinds(found) === found);
+check(
+  'the ending says the flock found it, and ten looks keep their own ending',
+  COPY.endLine(found).includes('flock') && COPY.endLine({ status: 'revealed', looks: Array(LOOKS_PER_HUNT).fill({}) }) !== COPY.endLine(found),
+);
+
+// ------------------------------------------------------------------ clues
+
+function commonPrefix(a, b) {
+  let n = 0;
+  while (n < a.length && n < b.length && a[n] === b[n]) n++;
+  return n;
+}
+
+// True when a word in a clue is the hidden word or one of its relatives. It errs
+// toward flagging (star / start): a flagged clue is reworded.
+function sameFamily(token, word) {
+  if (token === word) return true;
+  if (word.length === 3) return token.startsWith(word) || token.endsWith(word);
+  if (token.includes(word)) return true;
+  if (token.length >= 4 && word.startsWith(token)) return true;
+  return commonPrefix(token, word) >= Math.max(4, Math.min(token.length, word.length) - 2);
+}
+
+const clues = buildClues(CLUE_DATA);
+const clueLists = [
+  ['everyday', CLUE_DATA.CLUES, lex.answers],
+  ...Object.entries(CLUE_DATA.SEASONAL_CLUES).map(([name, text]) => [name, text, lex.seasonal[name]]),
+];
+
+const noClue = lex.answers.filter((w) => !clues.everyday.has(w));
+check('every everyday hidden word has a clue', noClue.length === 0, `${noClue.length} without: ${noClue.slice(0, 12).join(' ')}`);
+for (const [name, list] of Object.entries(lex.seasonal)) {
+  const none = list.filter((w) => !clues.seasonal[name]?.has(w));
+  check(`every ${name} hidden word has a ${name} clue`, none.length === 0, `${none.length} without: ${none.slice(0, 12).join(' ')}`);
+}
+
+const strays = [];
+const doubles = [];
+const plain = [];
+const joined = [];
+const long = [];
+const kin = [];
+const allClues = [];
+for (const [name, text, words] of clueLists) {
+  const pool = new Set(words || []);
+  const seenWords = new Set();
+  for (const raw of text.split('\n')) if (raw.trim() && raw.indexOf('|') <= 0) plain.push(`${name}: ${raw.trim()}`);
+  for (const [word, c] of clueEntries(text)) {
+    if (!pool.has(word)) strays.push(`${name}: ${word}`);
+    if (seenWords.has(word)) doubles.push(`${name}: ${word}`);
+    seenWords.add(word);
+    if (!c.includes('...') || /[^\x20-\x7e]/.test(c) || /[`\\|$]/.test(c)) plain.push(`${word}|${c}`);
+    if (/[A-Za-z]\.\.\.|\.\.\.[A-Za-z]|\.\.\.\.\s*$/.test(c)) joined.push(`${word}|${c}`);
+    if (c.length > 64) long.push(`${word} (${c.length})`);
+    if ((c.toLowerCase().match(/[a-z]+/g) || []).some((t) => sameFamily(t, word))) kin.push(`${word}|${c}`);
+    allClues.push([name, word, c]);
+  }
+}
+check('every clue belongs to a hidden word', strays.length === 0, strays.slice(0, 12).join(', '));
+check('no word has two clues in one list', doubles.length === 0, doubles.join(', '));
+check('every clue shows where the word goes, in plain characters', plain.length === 0, plain.slice(0, 8).join(' / '));
+check('every gap takes the word just as it is (no letters joined on, no period after a last gap)', joined.length === 0, joined.slice(0, 8).join(' / '));
+check('every clue fits the bubble (64 characters at most)', long.length === 0, long.slice(0, 12).join(', '));
+check('no clue holds its own word or a relative of it', kin.length === 0, `${kin.length}: ${kin.slice(0, 8).join(' / ')}`);
+
+const byText = new Map();
+for (const [, word, c] of allClues) {
+  const k = c.toLowerCase();
+  if (!byText.has(k)) byText.set(k, new Set());
+  byText.get(k).add(word);
+}
+const shared = [...byText.entries()].filter(([, ws]) => ws.size > 1).map(([c, ws]) => `${[...ws].join(' + ')}: ${c}`);
+const sameTwice = Object.values(clues.seasonal).flatMap((m) => [...m.keys()].filter((w) => clues.everyday.get(w) === m.get(w)));
+check(
+  'no two words share a clue, and a word hidden both ways has two different clues',
+  shared.length === 0 && sameTwice.length === 0,
+  [...shared, ...sameTwice].slice(0, 8).join(' / '),
+);
+
+const kinYes = [['gardener', 'garden'], ['joyful', 'joy'], ['enjoy', 'joy'], ['happiness', 'happy'], ['snowball', 'snow'], ['decision', 'decide']];
+const kinNo = [['garlic', 'garden'], ['jolly', 'joy'], ['snap', 'snow'], ['to', 'toy']];
+check(
+  "the family test knows a word's relatives",
+  kinYes.every(([t, w]) => sameFamily(t, w)) && kinNo.every(([t, w]) => !sameFamily(t, w)),
+);
+
+const joyClue = (seasonal, set) => clueFor(clues, { answer: 'joy', seasonal }, set);
+check(
+  'a seasonal catch gets its seasonal clue, an everyday catch its everyday one',
+  joyClue(true, 'winter') === clues.seasonal.winter?.get('joy') &&
+    joyClue(true, null) === clues.seasonal.winter?.get('joy') &&
+    joyClue(false, 'winter') === clues.everyday.get('joy') &&
+    joyClue(true, 'winter') !== joyClue(false, 'winter'),
+);
+
+const spills = lex.answers.filter((w) => (COPY.spareClue(w).toLowerCase().match(/[a-z]+/g) || []).includes(w));
+check(
+  'the spare clue never spells the word, only its first letter and length',
+  spills.length === 0 && COPY.spareClue('joy').includes('“j”') && COPY.spareClue('joy').includes('3'),
+  spills.join(' '),
+);
+
 // ------------------------------------------------------------------ seasons
 
 const day = (y, m, d) => new Date(y, m - 1, d);
@@ -244,8 +357,11 @@ for (const [s, d] of [
   said.push(COPY.subtitle(s, d));
 }
 said.push(...SPECIES.map((s) => s.name));
+for (const [, , c] of allClues) said.push(COPY.clueTweet(c), COPY.clueLine(c));
+said.push(COPY.spareClue('joy'), COPY.clueTweet(COPY.spareClue('garden')));
+said.push(COPY.endLine({ status: 'revealed', looks: [] }), COPY.endLine({ status: 'revealed', looks: Array(3).fill({}) }));
 const unhappy = said.filter((t) => UNHAPPY.test(t));
-check(`every one of the game's ${said.length} lines is happy`, unhappy.length === 0, unhappy.join(' | '));
+check(`every one of the game's ${said.length} lines is happy`, unhappy.length === 0, unhappy.slice(0, 12).join(' | '));
 check('looking, nudging and ending lines are never empty', said.every((t) => t.trim().length > 0));
 
 // ------------------------------------------------------------------ birds
@@ -262,6 +378,14 @@ for (const sp of SPECIES) {
 }
 check('every bird draws in every pose, with and without a Santa hat', !badDrawing, badDrawing);
 check('the mascot and the icon draw', !/undefined|NaN|null/.test(mascotSVG() + mascotSVG({ hat: true }) + iconSVG()));
+const flockCode = readFileSync(join(root, 'flock.js'), 'utf8');
+check(
+  'the goldfinch is the clue bird, and the arriving flock leaves it out',
+  CLUE_BIRD?.id === 'american-goldfinch' &&
+    !FLOCK.includes(CLUE_BIRD) &&
+    FLOCK.length === SPECIES.length - 1 &&
+    !/(shuffle|pickOne)\(SPECIES\)/.test(flockCode),
+);
 
 // ------------------------------------------------------------------ the phone's copy
 
@@ -280,6 +404,9 @@ while (pending.length) {
 }
 const notKept = [...modules, 'index.html', 'styles.css', 'manifest.webmanifest'].filter((f) => !kept.includes(f));
 check('the phone keeps every file the game loads', notKept.length === 0, notKept.join(' '));
+
+const crlf = kept.filter((f) => f !== './' && !f.endsWith('.png') && readFileSync(join(root, f), 'utf8').includes('\r\n'));
+check('no game file is saved with Windows line ends', crlf.length === 0, crlf.join(' '));
 
 const stamp = 'wordcatcher-' + contentHash(root, kept);
 const version = swText.match(/const VERSION = '([^']+)'/)?.[1];
@@ -300,4 +427,5 @@ if (failures.length) {
 } else {
   console.log(`All ${passed} checks passed (${secs} s).`);
   console.log(`Gap between start words in this sample: ${spanMin} to ${spanMax} field-guide words.`);
+  console.log(`Clues: ${clues.everyday.size} everyday, ${Object.entries(clues.seasonal).map(([k, m]) => `${m.size} ${k}`).join(', ')}.`);
 }

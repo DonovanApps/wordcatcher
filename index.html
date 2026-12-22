@@ -25,6 +25,10 @@
   <div class="frame">
     <header class="bar top" id="bar-top">
       <div class="branch" aria-hidden="true"></div>
+      <button class="clue-bird" id="clue-btn" type="button" aria-label="Ask the goldfinch for a clue">
+        <span class="clue-bird-art" id="clue-art" aria-hidden="true"></span>
+        <span class="clue-tag" id="clue-tag" aria-hidden="true">Clue?</span>
+      </button>
       <button class="icon-btn" id="help-btn" type="button" aria-label="How to play">?</button>
     </header>
 
@@ -62,6 +66,14 @@
     <footer class="bar bottom" id="bar-bottom">
       <div class="branch" aria-hidden="true"></div>
     </footer>
+  </div>
+
+  <div class="clue-stage" id="clue-stage" hidden>
+    <div class="clue-bubble" id="clue-bubble">
+      <p class="clue-text" id="clue-text" aria-hidden="true"></p>
+      <button class="flock-btn" id="flock-btn" type="button">Let the flock find it</button>
+    </div>
+    <div class="clue-big" id="clue-big" aria-hidden="true"></div>
   </div>
 
   <div class="overlay end" id="end" hidden>

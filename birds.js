@@ -71,9 +71,12 @@ function hatShape(k) {
   );
 }
 
-function binoculars(k) {
+// Binoculars held in the wing: { x, y } is where their middle sits, in the
+// bird's own box.
+function binoculars({ x, y, angle, scale }) {
+  const k = 1 / scale;
   return (
-    `<g transform="translate(2 -2) rotate(-12) scale(1.22)">` +
+    `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale}) translate(-9 1.25)">` +
     `<rect x="-1" y="-10" width="23" height="9" rx="3" fill="#3a4352" ${ol(k)}/>` +
     E(21.5, -5.5, 2.2, 4.4, '#8fcfff', ol(k * 0.7)) +
     `<rect x="-4" y="-2.5" width="24" height="10" rx="3.2" fill="#262c37" ${ol(k)}/>` +
@@ -149,6 +152,12 @@ function beak(sp, o, k) {
   }
 }
 
+// A small smile where the beak meets the cheek, curling up at its back end.
+const SMILES = {
+  cone: 'M 11.7 3 C 10.8 5.4 8.2 5.6 6.6 3.1',
+  thin: 'M 12.6 2.4 C 11.7 4.9 9.1 5.3 7.4 2.9',
+};
+
 function head(sp, o, k = 1) {
   const c = sp.c;
   let s = '';
@@ -156,19 +165,20 @@ function head(sp, o, k = 1) {
   let inner = '';
   if (c.nape) inner += E(-13, -1, 7.5, 15, c.nape);
   if (c.cap) inner += E(-1, -12.5, 16, 8.5, c.cap);
-  if (c.forecap) inner += E(7, -11.5, 9.5, 6.5, c.forecap);
+  if (c.forecap) inner += E(5.5, -13.4, 9, 4.8, c.forecap, 'transform="rotate(-12 5.5 -13.4)"');
   if (c.face) inner += E(6, 2, 10, 10.5, c.face);
   if (c.cheek) inner += E(1, 4, 9.5, 6.5, c.cheek);
   if (c.throat) inner += E(8, 13, 11, 7.5, c.throat);
   if (c.mask) inner += P('M -17 -7.5 L 17 -4.5 L 17 2.5 L -17 1.5 Z', c.mask);
+  if (c.eyeStripe) inner += P('M -17 -6.8 L 1.6 -5.4 L 1.6 0.6 L -17 1.4 Z', c.eyeStripe);
   if (c.faceMask) inner += E(14, 2, 7.5, 7.5, c.faceMask);
   s += blob(o.id('h'), 'circle', `cx="0" cy="0" r="${R}"`, c.head, inner, k);
   s += beak(sp, o, k);
   if (sp.blush !== false) s += E(1.5, 5.8, 3.2, 2, '#ff8fa3', 'opacity="0.5"');
+  if (sp.smile) s += S(SMILES[sp.beak] || SMILES.thin, OUT, 1.3 * k);
   if (c.eyePatch) s += E(-1.5, -2, 3.6, 2.6, c.eyePatch[0]) + E(-5.5, -1.2, 2.3, 1.9, c.eyePatch[1]);
   if (sp.facePlates) s += S('M -7 -6.5 L 9 -7.5', '#ffffff', 1.8) + S('M -5 2.5 L 9 1.5', '#ffffff', 1.8);
-  if (o.binoculars) s += binoculars(k);
-  else s += eye(5, -3, 3.1, c, k);
+  s += eye(5, -3, 3.1, c, k);
   if (sp.brow) s += S('M -1 -9 L 10.5 -6.5', shade(c.head, -0.5), 2.2);
   if (o.hat) s += `<g transform="translate(-1 -10.5) rotate(-14)">${hatShape(k)}</g>`;
   return s;
@@ -436,7 +446,17 @@ function profile(sp, pose, o) {
   }
   const turn = fly ? tilt * 0.12 : o.headTurn || 0;
   const hs = G.head.s;
-  s += `<g transform="translate(${f(H.x)} ${f(H.y)}) rotate(${f(turn)}) scale(${hs})">${head(sp, o, 1 / hs)}</g>`;
+  if (o.swivel) {
+    // The start screen turns this head: it flips to look behind (mascot-turn)
+    // and tilts up and down (mascot-tilt), each about the middle of the head.
+    // The attribute is the still pose; the screen's own transforms replace it.
+    s +=
+      `<g class="mascot-head" transform="translate(${f(H.x)} ${f(H.y)}) scale(${hs})">` +
+      `<g class="mascot-turn"><g class="mascot-tilt" transform="rotate(${f(turn)})">${head(sp, o, 1 / hs)}</g></g></g>`;
+  } else {
+    s += `<g transform="translate(${f(H.x)} ${f(H.y)}) rotate(${f(turn)}) scale(${hs})">${head(sp, o, 1 / hs)}</g>`;
+  }
+  if (o.binoculars) s += binoculars(o.binoculars);
   if (fly) s += flyWing(sp, SH, 'near', o.frame, o, span);
   return s;
 }
@@ -571,7 +591,7 @@ export const SPECIES = [
     c: { body: '#5f5852', belly: '#e5662c', head: '#2e2a28', eyeRing: '#ffffff', wing: '#57504b', wingTip: '#403a36', tail: '#2e2a28', beak: '#f2c230', legs: '#8a7867' },
   },
   {
-    id: 'american-goldfinch', name: 'American Goldfinch', plan: 'song', size: 0.76, tail: 'fork', beak: 'cone',
+    id: 'american-goldfinch', name: 'American Goldfinch', plan: 'song', size: 0.76, tail: 'fork', beak: 'cone', smile: true,
     c: { body: '#ffd21f', belly: '#ffe24d', head: '#ffd21f', forecap: '#1b1b1b', wing: '#1b1b1b', bars: '#ffffff', tail: '#1b1b1b', beak: '#f4a35a', legs: '#c19a7c' },
   },
   {
@@ -612,6 +632,10 @@ export const SPECIES = [
   },
 ];
 
+// The clue bird keeps its own perch during a hunt; the others arrive as the flock.
+export const CLUE_BIRD = SPECIES.find((s) => s.id === 'american-goldfinch');
+export const FLOCK = SPECIES.filter((s) => s !== CLUE_BIRD);
+
 const DRAW = {
   song: profile,
   round: profile,
@@ -641,12 +665,25 @@ export function birdSVG(sp, pose = 'perch', { hat = false, px = 100, id = 'b' } 
 
 // ------------------------------------------------------------------ the mascot
 
-const ARM = 'M 50 70 C 52 60 60 50 70 44 C 74 42 77 45 75 49 C 70 54 64 60 60 70 C 58 76 52 78 50 70 Z';
+// The wing reaches forward to hold the binoculars just lowered in front of
+// his chest, so his whole face shows.
+const ARM = 'M 49 72 C 51 62 60 57 72 54 C 77 53 81 55 80 59 C 74 64 65 66 60 73 C 57 78 51 79 49 72 Z';
+const HELD = { x: 83, y: 55, angle: -28, scale: 0.65 };
+// Where the bird stands in the mascot's 200 x 200 drawing.
+const MASCOT_AT = { x: 6, y: 30, s: 1.48 };
 
-function mascotInner(hat, id, colors) {
+// The middle of the mascot's head, as a share of the drawing's width and
+// height: the start screen turns his head about this point.
+export const MASCOT_HEAD = {
+  x: (MASCOT_AT.x + PLANS[SPECIES[0].plan].head.x * MASCOT_AT.s) / 200,
+  y: (MASCOT_AT.y + PLANS[SPECIES[0].plan].head.y * MASCOT_AT.s) / 200,
+};
+
+function mascotInner(hat, id, colors, { turn = -18, swivel = false } = {}) {
   const base = SPECIES[0];
-  const sp = { ...base, c: { ...base.c, nape: null } };
-  const o = { id: (n) => `${id}-${n}`, hat, frame: 'up', binoculars: true, headTurn: -18, arm: ARM };
+  // His dark eye-stripe stops behind the eye, so the eye sits on red.
+  const sp = { ...base, smile: true, c: { ...base.c, nape: null, mask: null, eyeStripe: base.c.mask } };
+  const o = { id: (n) => `${id}-${n}`, hat, frame: 'up', headTurn: turn, arm: ARM, binoculars: HELD, swivel };
   const bird = profile(sp, 'perch', o);
   const branch = colors?.branch || '#7a5230';
   const leaf = colors?.leaf || '#5aa84a';
@@ -656,19 +693,19 @@ function mascotInner(hat, id, colors) {
     S('M 150 166 C 160 156 172 152 182 152', branch, 5) +
     P('M 182 152 C 190 142 202 142 204 150 C 196 158 188 158 182 152 Z', leaf, ol()) +
     P('M 28 172 C 22 160 26 150 36 150 C 38 160 36 168 28 172 Z', leaf, ol()) +
-    `<g transform="translate(6 30) scale(1.48)">${bird}</g>`
+    `<g transform="translate(${MASCOT_AT.x} ${MASCOT_AT.y}) scale(${MASCOT_AT.s})">${bird}</g>`
   );
 }
 
 export function mascotSVG({ hat = false, id = 'm', colors } = {}) {
-  return `<svg viewBox="0 0 200 200" role="img" aria-label="A vermilion flycatcher looking through binoculars">${mascotInner(hat, id, colors)}</svg>`;
+  return `<svg viewBox="0 0 200 200" role="img" aria-label="A vermilion flycatcher holding binoculars, looking for words">${mascotInner(hat, id, colors, { swivel: true })}</svg>`;
 }
 
 export function iconSVG({ px = 512 } = {}) {
   const tiles = [
     [128, 34, 'w', -8],
     [158, 58, 'o', 6],
-    [132, 82, 'r', -4],
+    [141, 86, 'r', -4],
   ]
     .map(
       ([x, y, ch, a]) =>
@@ -682,7 +719,7 @@ export function iconSVG({ px = 512 } = {}) {
     `<rect width="200" height="200" fill="url(#i-sky)"/>` +
     C(170, 28, 30, '#ffe58f') +
     tiles +
-    `<g transform="translate(-14 6) scale(1.02)">${mascotInner(false, 'i', null)}</g>` +
+    `<g transform="translate(-14 6) scale(1.02)">${mascotInner(false, 'i', null, { turn: -30 })}</g>` +
     `</svg>`
   );
 }

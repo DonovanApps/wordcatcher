@@ -2,7 +2,7 @@
 // in the new copy after an update. VERSION is stamped by tools/stamp-sw.mjs
 // from the contents of FILES, so any change to a file brings a new version.
 
-const VERSION = 'wordcatcher-7b07a8c91380';
+const VERSION = 'wordcatcher-85c1655b49dd';
 const FILES = [
   './',
   'index.html',
@@ -14,6 +14,7 @@ const FILES = [
   'seasons.js',
   'copy.js',
   'words.js',
+  'clues.js',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-192.png',
