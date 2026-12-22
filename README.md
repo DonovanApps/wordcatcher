@@ -9,7 +9,7 @@ branch tweets a free clue whenever it is tapped, and can let the flock find the
 catch.
 
 It is a web page that installs to a phone's home screen and works without
-signal: open https://donovanapps.github.io/word-hunt/ and choose
+signal: open https://donovanapps.github.io/wordcatcher/ and choose
 "Add to Home Screen" (iPhone: Share button in Safari; Android: Chrome's menu).
 
 ## Files
